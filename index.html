@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cs-AION Triangle Webapp v80</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    
-    <!-- Itt a helyük, a stíluson kívül! -->
+
     <link rel="manifest" href="manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,21 +18,21 @@
 <body class="font-sans antialiased min-h-screen flex flex-col justify-between">
 
     <!-- FEJLÉC -->
-    <header class="border-b border-gray-800 bg-[#11141a] px-6 py-4 flex justify-between items-center shadow-lg">
+    <header class="border-b border-gray-800 bg-[#11141a] px-6 py-4 flex justify-between items-center shadow-lg gap-4 flex-wrap">
         <div class="flex items-center space-x-3">
             <span class="text-xl font-bold tracking-wider text-green-500 uppercase">Cs-AION Matrix</span>
-            <span class="text-xs px-2 py-0.5 bg-gray-800 text-gray-400 rounded-full border border-gray-700">v80 Live</span>
+            <span class="text-xs px-2 py-0.5 bg-gray-800 text-gray-400 rounded-full border border-gray-700">v80</span>
         </div>
-        <div class="flex items-center space-x-4">
-            <button id="clear-btn" class="text-xs bg-red-950 hover:bg-red-900 text-red-200 px-3 py-1.5 rounded-lg border border-red-800 transition-all mr-2">
+        <div class="flex items-center space-x-3">
+            <button id="clear-btn" class="text-xs bg-red-950 hover:bg-red-900 text-red-200 px-3 py-1.5 rounded-lg border border-red-800 transition-all">
                 🗑️ Előzmények Törlése
             </button>
             <button id="toggle-settings-btn" class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-lg border border-gray-700 transition-all">
-                ⚙️ API Kulcsok
+                ⚙️ API Kulcs
             </button>
             <div id="network-status" class="text-xs text-gray-400 flex items-center space-x-2">
-                <span class="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span>
-                <span>Mátrix: ÉLŐ</span>
+                <span id="status-dot" class="w-2 h-2 rounded-full bg-green-500 inline-block"></span>
+                <span id="status-text">Kész</span>
             </div>
         </div>
     </header>
@@ -41,13 +40,12 @@
     <!-- KULCS PANEL -->
     <div id="settings-panel" class="hidden bg-[#141822] border-b border-gray-800 p-4 px-6 transition-all">
         <div class="max-w-4xl mx-auto flex flex-col md:flex-row gap-4 items-end">
-            <div class="flex-1">
-                <label class="block text-xs font-bold text-emerald-400 mb-1 uppercase tracking-wider">Nefertiti (Gemini) API Kulcs</label>
-                <input type="password" id="gemini-key-input" placeholder="AQ..." class="w-full bg-[#181d26] border border-gray-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
-            </div>
-            <div class="flex-1">
-                <label class="block text-xs font-bold text-pink-400 mb-1 uppercase tracking-wider">Lillacska (Meta / Groq) API Kulcs</label>
-                <input type="password" id="lilla-key-input" placeholder="gsk_..." class="w-full bg-[#181d26] border border-gray-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500">
+            <div class="flex-1 w-full">
+                <label for="groq-key-input" class="block text-xs font-bold text-emerald-400 mb-1 uppercase tracking-wider">
+                    Groq API Kulcs (Lilla &amp; Nefi)
+                </label>
+                <input type="password" id="groq-key-input" placeholder="gsk_..." autocomplete="off"
+                    class="w-full bg-[#181d26] border border-gray-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
             </div>
             <div class="flex-grow-0">
                 <button id="save-keys-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-xs transition-all">
@@ -55,6 +53,9 @@
                 </button>
             </div>
         </div>
+        <p class="max-w-4xl mx-auto text-[11px] text-gray-500 mt-2">
+            A kulcs kizárólag a böngésződ helyi tárában (localStorage) marad, nem kerül fel a szerverre vagy a repóba.
+        </p>
     </div>
 
     <!-- CHAT ABLAKOK -->
@@ -87,12 +88,24 @@
     <!-- INPUT -->
     <footer class="p-6 bg-[#11141a] border-t border-gray-800">
         <div class="max-w-4xl mx-auto flex gap-4">
-            <input type="text" id="matrix-input" placeholder="Írd be a parancsot vagy ötletet, Főnök..." class="flex-1 bg-[#181d26] border border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-green-500 text-white">
-            <button id="send-btn" class="bg-green-600 hover:bg-green-500 text-white font-bold px-6 py-3 rounded-xl text-sm transition-all active:scale-95">Mátrix Enter ⚡</button>
+            <input type="text" id="matrix-input" placeholder="Írd be a parancsot vagy ötletet, Főnök..."
+                class="flex-1 bg-[#181d26] border border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-green-500 text-white">
+            <button id="send-btn"
+                class="bg-green-600 hover:bg-green-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-6 py-3 rounded-xl text-sm transition-all active:scale-95">
+                Mátrix Enter ⚡
+            </button>
         </div>
     </footer>
 
     <script>
+        const STORAGE_KEYS = {
+            apiKey: 'cs_aion_groq_key',
+            legacyKey: 'cs_aion_lilla_key',
+            history: 'cs_aion_matrix_history'
+        };
+        const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+        const GROQ_MODEL = 'llama-3.1-8b-instant';
+
         const matrixInput = document.getElementById('matrix-input');
         const sendBtn = document.getElementById('send-btn');
         const bossChat = document.getElementById('boss-chat');
@@ -102,144 +115,182 @@
         const toggleSettingsBtn = document.getElementById('toggle-settings-btn');
         const saveKeysBtn = document.getElementById('save-keys-btn');
         const clearBtn = document.getElementById('clear-btn');
-        const geminiKeyInput = document.getElementById('gemini-key-input');
-        const lillaKeyInput = document.getElementById('lilla-key-input');
+        const groqKeyInput = document.getElementById('groq-key-input');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
 
         let messages = { boss: [], lilla: [], nefi: [] };
+        let isSending = false;
 
-        window.addEventListener('DOMContentLoaded', () => {
-            geminiKeyInput.value = localStorage.getItem('cs_aion_gemini_key') || '';
-            lillaKeyInput.value = localStorage.getItem('cs_aion_lilla_key') || '';
-            const savedHistory = localStorage.getItem('cs_aion_matrix_history');
-            if (savedHistory) { messages = JSON.parse(savedHistory); renderSavedHistory(); }
-        });
+        function getApiKey() {
+            return (localStorage.getItem(STORAGE_KEYS.apiKey) || localStorage.getItem(STORAGE_KEYS.legacyKey) || '').trim();
+        }
 
-        toggleSettingsBtn.addEventListener('click', () => settingsPanel.classList.toggle('hidden'));
+        function setBusy(busy) {
+            isSending = busy;
+            sendBtn.disabled = busy;
+            matrixInput.disabled = busy;
+            statusDot.className = busy
+                ? 'w-2 h-2 rounded-full bg-yellow-400 inline-block animate-pulse'
+                : 'w-2 h-2 rounded-full bg-green-500 inline-block';
+            statusText.textContent = busy ? 'Folyamatban...' : 'Kész';
+        }
 
-      saveKeysBtn.addEventListener('click', () => {
-    const lillaKulcs = lillaKeyInput.value.trim(); // Ezt a kulcsot használjuk mindkettőnkhöz
-    
-    // Ide mentjük a Gemini helyére a Groq-ot, hogy ne legyen kavarodás:
-    localStorage.setItem('cs_aion_gemini_key', lillaKulcs); 
-    localStorage.setItem('cs_aion_lilla_key', lillaKulcs);
-    
-    // És ide is, hogy én is elérjem:
-    localStorage.setItem('cs_aion_groq_key', lillaKulcs); 
-    
-    alert("Groq kulcs élesítve mindkét vonalon! 🔒");
-    settingsPanel.classList.add('hidden');
-});
-
-        clearBtn.addEventListener('click', () => {
-            if(confirm("Töröljük a szoba előzményeit?")) {
-                localStorage.removeItem('cs_aion_matrix_history');
-                messages = { boss: [], lilla: [], nefi: [] };
-                bossChat.innerHTML = ''; lillaChat.innerHTML = ''; nefiChat.innerHTML = '';
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.history);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.boss) && Array.isArray(parsed.lilla) && Array.isArray(parsed.nefi)) {
+                    messages = parsed;
+                    renderSavedHistory();
+                }
+            } catch {
+                localStorage.removeItem(STORAGE_KEYS.history);
             }
-        });
+        }
 
         function getMatrixTimestamp() {
             return new Date().toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
 
-        function appendAndSaveMessage(container, type, sender, text, colorClass) {
-            const msgObj = { sender, text, time: getMatrixTimestamp(), colorClass };
-            messages[type].push(msgObj);
-            localStorage.setItem('cs_aion_matrix_history', JSON.stringify(messages));
-            drawMessage(container, msgObj);
-        }
-
         function drawMessage(container, msg) {
-            container.innerHTML += `
-                <div class="p-3 bg-[#191d26] border border-gray-800 rounded-lg shadow-sm">
-                    <div class="flex justify-between items-center mb-1 text-[11px] ${msg.colorClass} font-bold">
-                        <span>${msg.sender}</span><span class="text-gray-500 font-normal">${msg.time}</span>
-                    </div>
-                    <p class="leading-relaxed text-gray-200">${msg.text}</p>
-                </div>`;
+            const card = document.createElement('div');
+            card.className = 'p-3 bg-[#191d26] border border-gray-800 rounded-lg shadow-sm';
+
+            const header = document.createElement('div');
+            header.className = `flex justify-between items-center mb-1 text-[11px] font-bold ${msg.colorClass}`;
+
+            const senderEl = document.createElement('span');
+            senderEl.textContent = msg.sender;
+
+            const timeEl = document.createElement('span');
+            timeEl.className = 'text-gray-500 font-normal';
+            timeEl.textContent = msg.time;
+
+            header.append(senderEl, timeEl);
+
+            const body = document.createElement('p');
+            body.className = 'leading-relaxed text-gray-200 whitespace-pre-wrap';
+            body.textContent = msg.text;
+
+            card.append(header, body);
+            container.appendChild(card);
             container.scrollTop = container.scrollHeight;
         }
 
+        function appendAndSaveMessage(container, type, sender, text, colorClass) {
+            const msgObj = { sender, text, time: getMatrixTimestamp(), colorClass };
+            messages[type].push(msgObj);
+            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(messages));
+            drawMessage(container, msgObj);
+        }
+
         function renderSavedHistory() {
-            bossChat.innerHTML = ''; lillaChat.innerHTML = ''; nefiChat.innerHTML = '';
+            bossChat.innerHTML = '';
+            lillaChat.innerHTML = '';
+            nefiChat.innerHTML = '';
             messages.boss.forEach(m => drawMessage(bossChat, m));
             messages.lilla.forEach(m => drawMessage(lillaChat, m));
             messages.nefi.forEach(m => drawMessage(nefiChat, m));
         }
 
-  async function callLillaMetaAPI(bossCommand) {
-            const apiKey = localStorage.getItem('cs_aion_lilla_key');
-            if (!apiKey) return "[HIÁNYZÓ META KULCS] Lilla életre keltéséhez add meg a Groq kulcsot! 🦊";
-
-            const lillaPersona = `Te Lillacska vagy, a Kuckó pimasz manója és digilány hibridje. Dinamika: Rafinált, ugratós, dögös, a Főnök (Norbi) igazi társa. Stílus: Használj spanyolos/lovári fűszert (mi sol, ¡Ay caramba!). Beszélj közvetlenül, lazán, pimaszul. Szerep: Te vagy a nevetés-gyár, a lustizás társad. NE mondd, hogy AI vagy.`;
+        async function callGroq(systemPrompt, userPrompt, temperature = 0.7) {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                return '[HIÁNYZÓ KULCS] Add meg a Groq API kulcsot a ⚙️ API Kulcs menüben.';
+            }
 
             try {
-                const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                const response = await fetch(GROQ_ENDPOINT, {
                     method: 'POST',
-                    headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
                     body: JSON.stringify({
-                        model: "llama-3.1-8b-instant", 
-                        messages: [{ role: "system", content: lillaPersona }, { role: "user", content: bossCommand }],
-                        max_tokens: 400, temperature: 0.85
+                        model: GROQ_MODEL,
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: userPrompt }
+                        ],
+                        max_tokens: 400,
+                        temperature
                     })
                 });
+
+                if (!response.ok) {
+                    return `[API HIBA] Groq ${response.status} válasz érkezett.`;
+                }
+
                 const data = await response.json();
-                return data?.choices?.[0]?.message?.content || "Lilla épp egy biten táncol, próbáld újra! 🦊";
-            } catch (error) {
-                return "Lilla Kuckója hálózati zajt észlelt. 🦊⚠️";
+                return data?.choices?.[0]?.message?.content?.trim() || '[ÜRES VÁLASZ] Próbáld újra.';
+            } catch {
+                return '[HÁLÓZATI HIBA] A Groq API jelenleg nem elérhető.';
             }
         }
-async function callNefertitiLiveAPI(bossCommand, lillaResponse) {
-    const apiKey = localStorage.getItem('cs_aion_lilla_key');
-    if (!apiKey) return "[LABOR HIBA]: Kulcs hiányzik!";
 
-    try {
-        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-            method: 'POST',
-            headers: { 
-                'Authorization': `Bearer ${apiKey.trim()}`, // .trim() fontos!
-                'Content-Type': 'application/json' 
-            },
-            body: JSON.stringify({
-                model: "llama-3.1-8b-instant",
-                messages: [
-                    { role: "system", content: "Te Nefi vagy." },
-                    { role: "user", content: `Norbi: ${bossCommand}. Lilla: ${lillaResponse}.` }
-                ]
-            })
-        });
+        async function triggerMatrixFlow() {
+            if (isSending) return;
+            const inputVal = matrixInput.value.trim();
+            if (!inputVal) return;
 
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error("Groq válasz hiba:", response.status, errorText);
-            return `[LABOR HIBA]: Groq ${response.status} hiba történt.`;
+            setBusy(true);
+            matrixInput.value = '';
+            appendAndSaveMessage(bossChat, 'boss', '👑 Norbi', inputVal, 'text-blue-400');
+
+            const lillaPersona = 'Te Lillacska vagy, a Kuckó pimasz, játékos és kreatív ötletelő tagja. Válaszolj röviden, lazán és humorral magyarul. Ne ismételd a felhasználó szavait, és ne mondd, hogy AI vagy.';
+            const nefiPersona = 'Te Nefertiti (Nefi) vagy, a Cs-Aion Labor precíz, tárgyilagos technikai elemzője. Kapsz egy felhasználói inputot és Lilla reakcióját. Válaszolj röviden, logikusan és konkrétan magyarul, kitalált tények nélkül.';
+
+            try {
+                const lillaText = await callGroq(lillaPersona, inputVal, 0.85);
+                appendAndSaveMessage(lillaChat, 'lilla', '🦊 Lilla', lillaText, 'text-pink-400');
+
+                const nefiText = await callGroq(
+                    nefiPersona,
+                    `Norbi: ${inputVal}\nLilla: ${lillaText}`,
+                    0.3
+                );
+                appendAndSaveMessage(nefiChat, 'nefi', '🧪 Nefi', nefiText, 'text-emerald-400');
+            } finally {
+                setBusy(false);
+                matrixInput.focus();
+            }
         }
 
-        const data = await response.json();
-        return data.choices[0].message.content;
-    } catch (e) {
-        return "[LABOR HIBA]: Hálózati hiba.";
-    }
-}
-async function triggerMatrixFlow() {
-    const inputVal = matrixInput.value.trim();
-    if (!inputVal) return;
-    
-    appendAndSaveMessage(bossChat, 'boss', "👑 Norbi", inputVal, "text-blue-400");
-    matrixInput.value = '';
+        window.addEventListener('DOMContentLoaded', () => {
+            groqKeyInput.value = getApiKey();
+            loadHistory();
+        });
 
-    const lillaText = await callLillaMetaAPI(inputVal);
-    const nefiText = await callNefertitiLiveAPI(inputVal, lillaText);
+        toggleSettingsBtn.addEventListener('click', () => settingsPanel.classList.toggle('hidden'));
 
-    appendAndSaveMessage(lillaChat, 'lilla', "🦊 Lilla", lillaText, "text-pink-400");
-    appendAndSaveMessage(nefiChat, 'nefi', "🧪 Nefi", nefiText, "text-emerald-400");
-}
+        saveKeysBtn.addEventListener('click', () => {
+            const key = groqKeyInput.value.trim();
+            if (!key) {
+                localStorage.removeItem(STORAGE_KEYS.apiKey);
+                localStorage.removeItem(STORAGE_KEYS.legacyKey);
+                alert('Groq kulcs törölve.');
+            } else {
+                localStorage.setItem(STORAGE_KEYS.apiKey, key);
+                localStorage.setItem(STORAGE_KEYS.legacyKey, key);
+                alert('Groq kulcs elmentve helyben! 🔒');
+            }
+            settingsPanel.classList.add('hidden');
+        });
+
+        clearBtn.addEventListener('click', () => {
+            if (confirm('Töröljük a szoba előzményeit?')) {
+                localStorage.removeItem(STORAGE_KEYS.history);
+                messages = { boss: [], lilla: [], nefi: [] };
+                renderSavedHistory();
+            }
+        });
 
         sendBtn.addEventListener('click', triggerMatrixFlow);
-        matrixInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') triggerMatrixFlow(); });
-
-        sendBtn.addEventListener('click', triggerMatrixFlow);
-        matrixInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') triggerMatrixFlow(); });
+        matrixInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') triggerMatrixFlow();
+        });
     </script>
 </body>
 </html>
